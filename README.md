@@ -1,0 +1,24 @@
+# dotenv-contract
+
+Check that a local environment file declares the same variable names as its
+template. Use it before starting an app or during a CI check. Reports contain
+variable names only.
+
+Run from this checkout with Python 3.11 or newer. There are no third-party
+dependencies.
+
+```sh
+python -m dotenv_contract .env.example .env
+python -m unittest -v
+```
+
+The command prints JSON with sorted `missing` and `unexpected` lists. It
+exits with 0 for a match, 1 for drift, and 2 for invalid input or an unreadable
+file. A blank value still counts as a declaration.
+
+Both files use UTF-8 and one assignment per line. Comments, blank lines,
+and an optional `export` prefix are supported. Duplicate keys are rejected.
+The checker ignores the text after the first assignment delimiter. It does
+not execute shell code, expand variables, or support multiline values.
+
+Built with OpenAI Codex assistance.

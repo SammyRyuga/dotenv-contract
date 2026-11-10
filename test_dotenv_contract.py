@@ -1,0 +1,41 @@
+import json
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+
+
+class ContractTests(unittest.TestCase):
+    def run_check(self, template, environment):
+        with tempfile.TemporaryDirectory() as directory:
+            expected = Path(directory) / ".env.example"
+            actual = Path(directory) / ".env"
+            expected.write_text(template, encoding="utf-8")
+            actual.write_text(environment, encoding="utf-8")
+            return subprocess.run(
+                [sys.executable, "-m", "dotenv_contract", str(expected), str(actual)],
+                capture_output=True, text=True, timeout=10,
+            )
+
+    def test_matching_keys_allow_distinct_values_and_export(self):
+        result = self.run_check("# defaults\nPORT=80\nTOKEN=\n",
+                                "\ufeffexport TOKEN='fake-secret'\nPORT = 8080\n")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout), {"missing": [], "unexpected": []})
+        self.assertNotIn("fake-secret", result.stdout + result.stderr)
+
+    def test_drift_reports_sorted_names_only(self):
+        result = self.run_check("Z=\nA=\n", "EXTRA=fake-secret\n")
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(json.loads(result.stdout),
+                         {"missing": ["A", "Z"], "unexpected": ["EXTRA"]})
+        self.assertNotIn("fake-secret", result.stdout + result.stderr)
+
+    def test_invalid_and_duplicate_declarations_hide_source_values(self):
+        for environment in ("A=fake-secret\nA=again\n", "invalid fake-secret\n"):
+            with self.subTest(environment=environment):
+                result = self.run_check("A=\n", environment)
+                self.assertEqual(result.returncode, 2)
+                self.assertEqual(result.stdout, "")
+                self.assertNotIn("fake-secret", result.stderr)
