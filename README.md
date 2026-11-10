@@ -16,6 +16,15 @@ The command prints JSON with sorted `missing` and `unexpected` lists. It
 exits with 0 for a match, 1 for drift, and 2 for invalid input or an unreadable
 file. A blank value still counts as a declaration.
 
+Strict matching is the default. Use `--optional KEY` for a key declared in
+the template that may be absent locally. Repeat the flag for each optional key.
+Use `--allow-extra` to permit local overrides that aren't in the template.
+Missing required keys still cause exit status 1.
+
+```sh
+python -m dotenv_contract .env.example .env --optional API_TOKEN --allow-extra
+```
+
 Both files use UTF-8 and one assignment per line. Comments, blank lines,
 and an optional `export` prefix are supported. Duplicate keys are rejected.
 The checker ignores the text after the first assignment delimiter. It does

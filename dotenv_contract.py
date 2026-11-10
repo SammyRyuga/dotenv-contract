@@ -30,18 +30,25 @@ def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("template", type=Path)
     parser.add_argument("environment", type=Path)
+    parser.add_argument("--optional", action="append", default=[], metavar="KEY",
+                        help="Allow a template key to be absent. Repeat for each key.")
+    parser.add_argument("--allow-extra", action="store_true",
+                        help="Allow keys that are absent from the template.")
     args = parser.parse_args(argv)
     try:
         expected = read_keys(args.template)
         actual = read_keys(args.environment)
+        optional = set(args.optional)
+        if optional - expected:
+            raise ValueError("--optional keys must be declared in the template")
     except UnicodeError:
         print("Both files must use UTF-8.", file=sys.stderr)
         return 2
     except (OSError, ValueError) as exc:
         print(exc, file=sys.stderr)
         return 2
-    missing = sorted(expected - actual)
-    unexpected = sorted(actual - expected)
+    missing = sorted(expected - optional - actual)
+    unexpected = [] if args.allow_extra else sorted(actual - expected)
     print(json.dumps({"missing": missing, "unexpected": unexpected}))
     return int(bool(missing or unexpected))
 

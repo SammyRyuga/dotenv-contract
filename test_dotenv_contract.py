@@ -7,14 +7,14 @@ import unittest
 
 
 class ContractTests(unittest.TestCase):
-    def run_check(self, template, environment):
+    def run_check(self, template, environment, *options):
         with tempfile.TemporaryDirectory() as directory:
             expected = Path(directory) / ".env.example"
             actual = Path(directory) / ".env"
             expected.write_text(template, encoding="utf-8")
             actual.write_text(environment, encoding="utf-8")
             return subprocess.run(
-                [sys.executable, "-m", "dotenv_contract", str(expected), str(actual)],
+                [sys.executable, "-m", "dotenv_contract", str(expected), str(actual), *options],
                 capture_output=True, text=True, timeout=10,
             )
 
@@ -39,3 +39,22 @@ class ContractTests(unittest.TestCase):
                 self.assertEqual(result.returncode, 2)
                 self.assertEqual(result.stdout, "")
                 self.assertNotIn("fake-secret", result.stderr)
+
+    def test_optional_keys_and_local_overrides(self):
+        result = self.run_check("APP_PORT=\nDEBUG=\nTRACE=\n",
+                                "APP_PORT=8080\nLOCAL_OVERRIDE=fake-secret\n",
+                                "--optional", "DEBUG", "--optional", "TRACE", "--allow-extra")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout), {"missing": [], "unexpected": []})
+        self.assertNotIn("fake-secret", result.stdout + result.stderr)
+
+    def test_allow_extra_does_not_hide_missing_required_keys(self):
+        result = self.run_check("REQUIRED=\nDEBUG=\n", "LOCAL=1\n",
+                                "--optional", "DEBUG", "--allow-extra")
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(json.loads(result.stdout), {"missing": ["REQUIRED"], "unexpected": []})
+
+    def test_optional_key_must_exist_in_the_template(self):
+        result = self.run_check("DEBUG=\n", "DEBUG=1\n", "--optional", "DEBG")
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("declared in the template", result.stderr)
