@@ -27,7 +27,8 @@ python -m dotenv_contract .env.example .env --optional API_TOKEN --allow-extra
 
 Both files use UTF-8 and one assignment per line. Comments, blank lines,
 and an optional `export` prefix are supported. Duplicate keys are rejected.
-The checker ignores the text after the first assignment delimiter. It does
-not execute shell code, expand variables, or support multiline values.
+A value that starts with a single or double quote must close on the same
+line. The checker rejects multiline quoted values before reporting any keys.
+Values are never printed, expanded, or executed.
 
 Built with OpenAI Codex assistance.
