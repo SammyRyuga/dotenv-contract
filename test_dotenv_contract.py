@@ -40,6 +40,26 @@ class ContractTests(unittest.TestCase):
                 self.assertEqual(result.stdout, "")
                 self.assertNotIn("fake-secret", result.stderr)
 
+    def test_multiline_quoted_values_do_not_expose_continuation_text(self):
+        for quote in ("'", '"'):
+            multiline = f"TOKEN={quote}first\nSECRET_FRAGMENT=last{quote}\n"
+            for template, environment in ((multiline, "TOKEN=\n"), ("TOKEN=\n", multiline)):
+                with self.subTest(quote=quote, in_template=template == multiline):
+                    result = self.run_check(template, environment, "--allow-extra")
+                    self.assertEqual(result.returncode, 2)
+                    self.assertEqual(result.stdout, "")
+                    self.assertIn(":1: expected a closing quote on the same line", result.stderr)
+                    self.assertNotIn("SECRET_FRAGMENT", result.stderr)
+
+    def test_single_line_quotes_allow_escaped_quotes_and_backslashes(self):
+        environment = r"""SINGLE='it\'s set' # comment
+DOUBLE="escaped \" quote and trailing backslash \\"
+LITERAL=it's unquoted
+"""
+        result = self.run_check("SINGLE=\nDOUBLE=\nLITERAL=\n", environment)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout), {"missing": [], "unexpected": []})
+
     def test_optional_keys_and_local_overrides(self):
         result = self.run_check("APP_PORT=\nDEBUG=\nTRACE=\n",
                                 "APP_PORT=8080\nLOCAL_OVERRIDE=fake-secret\n",

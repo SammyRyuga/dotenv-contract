@@ -8,6 +8,8 @@ import sys
 
 
 ASSIGNMENT = re.compile(r"(?:export[ \t]+)?([A-Za-z_][A-Za-z0-9_]*)[ \t]*=")
+# Match the opening quote again, skipping escaped characters within the value.
+QUOTED_VALUE = re.compile(r"""(['"])(?:\\.|(?!\1)[^\\])*\1""")
 
 
 def read_keys(path: Path) -> set[str]:
@@ -19,6 +21,9 @@ def read_keys(path: Path) -> set[str]:
         match = ASSIGNMENT.match(line)
         if match is None:
             raise ValueError(f"{path}:{number}: expected KEY=value")
+        value = line[match.end():].lstrip()
+        if value.startswith(("'", '"')) and not QUOTED_VALUE.match(value):
+            raise ValueError(f"{path}:{number}: expected a closing quote on the same line")
         key = match[1]
         if key in keys:
             raise ValueError(f"{path}:{number}: duplicate key {key}")
