@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "dotenv-contract"
+version = "0.1.0"
+description = "Compare dotenv keys without printing their values"
+readme = "README.md"
+requires-python = ">=3.11"
+
+[project.scripts]
+dotenv-contract = "dotenv_contract:main"
+
+[tool.setuptools]
+py-modules = ["dotenv_contract"]

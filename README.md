@@ -4,8 +4,12 @@ Check that a local environment file declares the same variable names as its
 template. Use it before starting an app or during a CI check. Reports contain
 variable names only.
 
-Run from this checkout with Python 3.11 or newer. There are no third-party
-dependencies.
+Use Python 3.11 or newer. There are no third-party runtime dependencies.
+Install from the checkout with `python -m pip install .`, preferably in a
+virtual environment. Then run `dotenv-contract .env.example .env` from the
+directory containing the files you want to compare.
+
+To run without installing, use the module from this checkout:
 
 ```sh
 python -m dotenv_contract .env.example .env
