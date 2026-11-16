@@ -35,4 +35,10 @@ A value that starts with a single or double quote must close on the same
 line. The checker rejects multiline quoted values before reporting any keys.
 Values are never printed, expanded, or executed.
 
+When a deployment or CI job injects variables into the process, run
+`dotenv-contract .env.example --process-env` without an environment file.
+It checks for required template keys, honors `--optional`, and ignores
+unrelated environment variables. An empty value counts as present.
+Name matching follows the operating system's environment rules.
+
 Built with OpenAI Codex assistance.
