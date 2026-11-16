@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import os
 from pathlib import Path
 import re
 import sys
@@ -34,7 +35,10 @@ def read_keys(path: Path) -> set[str]:
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("template", type=Path)
-    parser.add_argument("environment", type=Path)
+    source = parser.add_mutually_exclusive_group(required=True)
+    source.add_argument("environment", type=Path, nargs="?")
+    source.add_argument("--process-env", action="store_true",
+                        help="Check required keys in the current process environment.")
     parser.add_argument("--optional", action="append", default=[], metavar="KEY",
                         help="Allow a template key to be absent. Repeat for each key.")
     parser.add_argument("--allow-extra", action="store_true",
@@ -42,7 +46,10 @@ def main(argv=None) -> int:
     args = parser.parse_args(argv)
     try:
         expected = read_keys(args.template)
-        actual = read_keys(args.environment)
+        if args.process_env:
+            actual = {key for key in expected if key in os.environ}
+        else:
+            actual = read_keys(args.environment)
         optional = set(args.optional)
         if optional - expected:
             raise ValueError("--optional keys must be declared in the template")

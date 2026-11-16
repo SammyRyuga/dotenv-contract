@@ -1,4 +1,5 @@
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -7,6 +8,30 @@ import unittest
 
 
 class ContractTests(unittest.TestCase):
+    def test_process_environment_checks_template_without_exposing_extras(self):
+        with tempfile.TemporaryDirectory() as directory:
+            template = Path(directory) / ".env.example"
+            template.write_text("DC_REQUIRED=\nDC_OPTIONAL=\nDC_PRESENT=\n", encoding="utf-8")
+            command = [sys.executable, "-m", "dotenv_contract", str(template),
+                       "--process-env", "--optional", "DC_OPTIONAL"]
+            env = {key: value for key, value in os.environ.items() if not key.startswith("DC_")}
+            env.update(DC_PRESENT="", DC_UNRELATED="synthetic-secret")
+            for code in (1, 0):
+                with self.subTest(code=code):
+                    result = subprocess.run(command, env=env, capture_output=True,
+                                            text=True, timeout=10)
+                    self.assertEqual(result.returncode, code, result.stderr)
+                    self.assertEqual(json.loads(result.stdout), {
+                        "missing": ["DC_REQUIRED"] if code else [], "unexpected": [],
+                    })
+                    self.assertEqual(result.stderr, "")
+                env["DC_REQUIRED"] = "synthetic-value"
+
+            result = subprocess.run([*command, str(template)], env=env,
+                                    capture_output=True, text=True, timeout=10)
+            self.assertEqual(result.returncode, 2)
+            self.assertEqual(result.stdout, "")
+
     def run_check(self, template, environment, *options):
         with tempfile.TemporaryDirectory() as directory:
             expected = Path(directory) / ".env.example"
