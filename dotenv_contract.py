@@ -23,8 +23,13 @@ def read_keys(path: Path) -> set[str]:
         if match is None:
             raise ValueError(f"{path}:{number}: expected KEY=value")
         value = line[match.end():].lstrip()
-        if value.startswith(("'", '"')) and not QUOTED_VALUE.match(value):
-            raise ValueError(f"{path}:{number}: expected a closing quote on the same line")
+        if value.startswith(("'", '"')):
+            quoted = QUOTED_VALUE.match(value)
+            if quoted is None:
+                raise ValueError(f"{path}:{number}: expected a closing quote on the same line")
+            trailing = value[quoted.end():].lstrip()
+            if trailing and not trailing.startswith("#"):
+                raise ValueError(f"{path}:{number}: expected a comment or end of line after quoted value")
         key = match[1]
         if key in keys:
             raise ValueError(f"{path}:{number}: duplicate key {key}")

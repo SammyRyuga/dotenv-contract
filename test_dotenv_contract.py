@@ -85,6 +85,23 @@ LITERAL=it's unquoted
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(json.loads(result.stdout), {"missing": [], "unexpected": []})
 
+    def test_quoted_values_reject_trailing_text_without_echoing_it(self):
+        for quote in ("'", '"'):
+            malformed = f"TOKEN={quote}sample{quote}synthetic-suffix\n"
+            for template, environment in ((malformed, "TOKEN=\n"), ("TOKEN=\n", malformed)):
+                with self.subTest(quote=quote, in_template=template == malformed):
+                    result = self.run_check(template, environment)
+                    self.assertEqual(result.returncode, 2)
+                    self.assertEqual(result.stdout, "")
+                    self.assertIn(":1: expected a comment or end of line", result.stderr)
+                    self.assertNotIn("sample", result.stderr)
+                    self.assertNotIn("synthetic-suffix", result.stderr)
+
+    def test_quoted_values_allow_inline_comments(self):
+        result = self.run_check("A=\nB=\n", 'A="sample"# comment\nB=\'sample\'  # comment\n')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout), {"missing": [], "unexpected": []})
+
     def test_optional_keys_and_local_overrides(self):
         result = self.run_check("APP_PORT=\nDEBUG=\nTRACE=\n",
                                 "APP_PORT=8080\nLOCAL_OVERRIDE=fake-secret\n",
