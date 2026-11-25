@@ -43,6 +43,25 @@ class ContractTests(unittest.TestCase):
                 capture_output=True, text=True, timeout=10,
             )
 
+    def test_invalid_utf8_identifies_the_file_without_printing_values(self):
+        with tempfile.TemporaryDirectory() as directory:
+            template = Path(directory) / ".env.example"
+            environment = Path(directory) / ".env"
+            for invalid, source in ((template, str(environment)),
+                                    (environment, str(environment)),
+                                    (template, "--process-env")):
+                with self.subTest(invalid=invalid.name, source=source):
+                    for path in (template, environment):
+                        path.write_bytes(b"TOKEN=synthetic-\xff-value\n" if path == invalid
+                                         else b"TOKEN=\n")
+                    result = subprocess.run(
+                        [sys.executable, "-m", "dotenv_contract", str(template), source],
+                        capture_output=True, text=True, timeout=10,
+                    )
+                    self.assertEqual(result.returncode, 2)
+                    self.assertEqual(result.stdout, "")
+                    self.assertEqual(result.stderr.strip(), f"{invalid}: expected UTF-8 text")
+
     def test_matching_keys_allow_distinct_values_and_export(self):
         result = self.run_check("# defaults\nPORT=80\nTOKEN=\n",
                                 "\ufeffexport TOKEN='fake-secret'\nPORT = 8080\n")

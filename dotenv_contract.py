@@ -14,8 +14,12 @@ QUOTED_VALUE = re.compile(r"""(['"])(?:\\.|(?!\1)[^\\])*\1""")
 
 
 def read_keys(path: Path) -> set[str]:
+    try:
+        contents = path.read_text(encoding="utf-8-sig")
+    except UnicodeDecodeError:
+        raise ValueError(f"{path}: expected UTF-8 text") from None
     keys = set()
-    for number, line in enumerate(path.read_text(encoding="utf-8-sig").split("\n"), 1):
+    for number, line in enumerate(contents.split("\n"), 1):
         line = line.strip()
         if not line or line.startswith("#"):
             continue
@@ -58,9 +62,6 @@ def main(argv=None) -> int:
         optional = set(args.optional)
         if optional - expected:
             raise ValueError("--optional keys must be declared in the template")
-    except UnicodeError:
-        print("Both files must use UTF-8.", file=sys.stderr)
-        return 2
     except (OSError, ValueError) as exc:
         print(exc, file=sys.stderr)
         return 2
