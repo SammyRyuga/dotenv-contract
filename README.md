@@ -2,9 +2,15 @@
 
 A small, dependency-free Python CLI for checking environment variable declarations against a template. Catch configuration drift before starting an app or running a CI job, without printing variable values.
 
-## Install from source
+## Installation
 
-Requires Python 3.11 or newer. From a checkout, preferably in a virtual environment:
+Requires Python 3.11 or newer. Once a release is available on PyPI:
+
+```sh
+python -m pip install dotenv-contract
+```
+
+To install from a source checkout, preferably in a virtual environment:
 
 ```sh
 python -m pip install .
@@ -82,4 +88,4 @@ Contributions and reproducible bug reports are welcome. Use synthetic values in 
 
 ## License and provenance
 
-MIT licensed. See [LICENSE](LICENSE). Development has included AI assistance; see the commit history for attribution.
+MIT licensed. See [LICENSE](https://github.com/SammyRyuga/dotenv-contract/blob/main/LICENSE). Development has included AI assistance; see the commit history for attribution.
