@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.0 - Initial release preparation
+## 0.1.0 - Initial release
 
 - Compare environment-file declarations with a template using JSON output and CI-friendly exit codes.
 - Support optional keys, extra local declarations, and process-environment checks.
