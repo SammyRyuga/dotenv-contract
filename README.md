@@ -1,45 +1,85 @@
 # dotenv-contract
 
-Check that a local environment file declares the same variable names as its
-template. Use it before starting an app or during a CI check. Reports contain
-variable names only.
+A small, dependency-free Python CLI for checking environment variable declarations against a template. Catch configuration drift before starting an app or running a CI job, without printing variable values.
 
-Use Python 3.11 or newer. There are no third-party runtime dependencies.
-Install from the checkout with `python -m pip install .`, preferably in a
-virtual environment. Then run `dotenv-contract .env.example .env` from the
-directory containing the files you want to compare.
+## Install from source
 
-To run without installing, use the module from this checkout:
+Requires Python 3.11 or newer. From a checkout, preferably in a virtual environment:
 
 ```sh
-python -m dotenv_contract .env.example .env
+python -m pip install .
+```
+
+## Quick start
+
+Given `.env.example`:
+
+```dotenv
+APP_PORT=
+DATABASE_URL=
+DEBUG=
+```
+
+And a local `.env` containing:
+
+```dotenv
+APP_PORT=8080
+LOCAL_OVERRIDE=1
+```
+
+Run:
+
+```sh
+dotenv-contract .env.example .env
+```
+
+Output (names only):
+
+```json
+{"missing": ["DATABASE_URL", "DEBUG"], "unexpected": ["LOCAL_OVERRIDE"]}
+```
+
+Strict matching is the default. To permit a missing optional template key and local overrides:
+
+```sh
+dotenv-contract .env.example .env --optional DEBUG --allow-extra
+```
+
+Repeat `--optional KEY` for each optional key. Missing required keys still fail validation.
+
+When a deployment or CI job injects environment variables into the process:
+
+```sh
+dotenv-contract .env.example --process-env --optional DEBUG
+```
+
+This checks required template keys and ignores unrelated process variables. Name matching follows the operating system's environment rules.
+
+## Exit codes
+
+| Code | Meaning |
+| --- | --- |
+| 0 | Contract satisfied |
+| 1 | Missing or unexpected declarations |
+| 2 | Invalid input or unreadable file |
+
+A blank value counts as a declaration. Both files must be UTF-8, with one assignment per line. Blank lines, comments, an optional `export` prefix, and single-line quoted values are supported. Duplicate keys and malformed quoted values are rejected. Only whitespace or a `#` comment may follow a closing quote.
+
+## Scope and limits
+
+This tool checks names, not value types or validity. It does not expand, execute, or print values. It is not a secret scanner or a full dotenv parser; multiline quoted values are intentionally rejected. Reports may include variable names and file paths, so treat those as potentially sensitive when sharing logs.
+
+## Development
+
+```sh
+python -m pip install -e .
 python -m unittest -v
 ```
 
-The command prints JSON with sorted `missing` and `unexpected` lists. It
-exits with 0 for a match, 1 for drift, and 2 for invalid input or an unreadable
-file. A blank value still counts as a declaration.
+The module can also be run directly from the checkout using `python -m dotenv_contract`.
 
-Strict matching is the default. Use `--optional KEY` for a key declared in
-the template that may be absent locally. Repeat the flag for each optional key.
-Use `--allow-extra` to permit local overrides that aren't in the template.
-Missing required keys still cause exit status 1.
+Contributions and reproducible bug reports are welcome. Use synthetic values in examples, tests, and issue reports. Never commit real `.env` files.
 
-```sh
-python -m dotenv_contract .env.example .env --optional API_TOKEN --allow-extra
-```
+## License and provenance
 
-Both files use UTF-8 and one assignment per line. Comments, blank lines,
-and an optional `export` prefix are supported. Duplicate keys are rejected.
-A value that starts with a single or double quote must close on the same
-line. Only whitespace or a `#` comment may follow the closing quote.
-Malformed quoted values are rejected before any keys are reported.
-Values are never printed, expanded, or executed.
-
-When a deployment or CI job injects variables into the process, run
-`dotenv-contract .env.example --process-env` without an environment file.
-It checks for required template keys, honors `--optional`, and ignores
-unrelated environment variables. An empty value counts as present.
-Name matching follows the operating system's environment rules.
-
-Built with OpenAI Codex assistance.
+MIT licensed. See [LICENSE](LICENSE). Development has included AI assistance; see the commit history for attribution.

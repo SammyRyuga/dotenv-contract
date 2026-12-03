@@ -1,13 +1,29 @@
 [build-system]
-requires = ["setuptools>=61"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "dotenv-contract"
 version = "0.1.0"
-description = "Compare dotenv keys without printing their values"
+description = "Check environment variable declarations without printing their values"
 readme = "README.md"
 requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE"]
+keywords = ["dotenv", "environment", "configuration", "validation", "cli"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Operating System :: OS Independent",
+    "Topic :: Software Development :: Quality Assurance",
+]
+
+[project.urls]
+Repository = "https://github.com/SammyRyuga/dotenv-contract"
+Issues = "https://github.com/SammyRyuga/dotenv-contract/issues"
 
 [project.scripts]
 dotenv-contract = "dotenv_contract:main"
